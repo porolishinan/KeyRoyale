@@ -476,71 +476,99 @@ function App() {
     players.every((player) => player.ready);
 
     return (
-        <div className="min-h-screen bg-gray-950 text-white flex flex-col items-center justify-center">
+        <div className="kr-app-shell min-h-screen text-white flex flex-col items-center justify-center px-4 py-8">
 
         <div className="flex items-center gap-3">
 
             <svg
-                width="42"
-                height="42"
-                viewBox="0 0 40 40"
+                width="48"
+                height="48"
+                viewBox="0 0 48 48"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
-                className="text-blue-400"
             >
                 <rect
-                    x="2.5"
+                    x="3"
                     y="8"
-                    width="35"
-                    height="24"
-                    rx="5"
-                    stroke="currentColor"
-                    strokeWidth="2"
+                    width="42"
+                    height="32"
+                    rx="9"
+                    fill="#2B2542"
+                    stroke="#9B7BFF"
+                    strokeWidth="2.5"
                 />
 
-                {/* Top row */}
-                <path
-                    d="M8 14H10 M14 14H16 M20 14H22 M26 14H28 M32 14H34"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                />
+                {/* Colourful keyboard keys */}
+                <rect x="9" y="14" width="6" height="6" rx="2" fill="#52D6D0"/>
+                <rect x="18" y="14" width="6" height="6" rx="2" fill="#FF8297"/>
+                <rect x="27" y="14" width="6" height="6" rx="2" fill="#FFD166"/>
+                <rect x="36" y="14" width="4" height="6" rx="1.5" fill="#70D6A3"/>
 
-                {/* Middle row */}
-                <path
-                    d="M8 20H10 M14 20H16 M20 20H22 M26 20H28 M32 20H34"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                />
+                <rect x="9" y="23" width="6" height="6" rx="2" fill="#A78BFA"/>
+                <rect x="18" y="23" width="6" height="6" rx="2" fill="#70D6A3"/>
+                <rect x="27" y="23" width="6" height="6" rx="2" fill="#52D6D0"/>
+                <rect x="36" y="23" width="4" height="6" rx="1.5" fill="#FF8297"/>
 
-                {/* Bottom row and spacebar */}
-                <path
-                    d="M9 26H11 M15 26H17 M23 26H31"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                />
+                {/* Spacebar */}
+                <rect x="14" y="32" width="21" height="3.5" rx="1.75" fill="#FFD166"/>
             </svg>
 
             <h1
-                className="text-5xl font-bold tracking-wide text-blue-400"
+                className="text-4xl font-bold tracking-wide text-white"
                 style={{ fontFamily: "'Chakra Petch', sans-serif" }}
             >
-                KeyRoyale
+                Key<span className="text-[#9B7BFF]">Royale</span>
             </h1>
 
         </div>
 
             {!hasEnteredNickname ? (
-            <>
+    <div className="mt-16 w-full max-w-xl">
+
+        <div className="rounded-2xl border-2 border-[#39304D] bg-[#211D35] p-8 shadow-[6px_6px_0px_#0D0B18]">
+
+            {/* Welcome heading */}
+            <div className="text-center">
+
+                <div className="mb-5 flex justify-center gap-3 text-4xl">
+                    <span>🦊</span>
+                    <span>🐸</span>
+                    <span>🐼</span>
+                    <span>🐯</span>
+                    <span>🐧</span>
+                </div>
+
+                <p className="text-sm font-bold tracking-widest text-[#9B7BFF]">
+                    PLAYER 1
+                </p>
+
+                <h2 className="mt-2 text-4xl font-bold text-white">
+                    What's your name?
+                </h2>
+
+                <p className="mt-2 text-[#B8AECF]">
+                    Choose a nickname to enter the arena.
+                </p>
+
+            </div>
+
+
+            {/* Nickname input */}
+            <div className="mt-8">
+
                 <input
                     type="text"
-                    placeholder="Enter your nickname"
+                    placeholder="Your nickname..."
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     maxLength={16}
-                    className="mt-6 rounded-lg bg-gray-800 px-4 py-3 text-white outline-none"
+                    onKeyDown={(e) => {
+                        if (e.key === "Enter" && username.trim()) {
+                            setUsername(username.trim());
+                            setHasEnteredNickname(true);
+                        }
+                    }}
+                    className="w-full rounded-xl border-2 border-[#39304D] bg-[#171426] px-5 py-4 text-lg text-white outline-none transition placeholder:text-[#777086] focus:border-[#9B7BFF]"
                 />
 
                 <button
@@ -551,17 +579,27 @@ function App() {
                         }
                     }}
                     disabled={!username.trim()}
-                    className="mt-6 rounded-lg bg-blue-600 px-6 py-3 font-semibold hover:bg-blue-700 disabled:opacity-50"
+                    className="mt-4 w-full rounded-xl border-2 border-[#6D4ACB] bg-[#9B7BFF] px-5 py-4 text-lg font-bold text-[#171426] shadow-[0px_4px_0px_#6D4ACB] transition hover:brightness-110 active:translate-y-1 active:shadow-none disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                    Continue
+                    Let's Play! →
                 </button>
-            </>
+
+            </div>
+
+
+            <div className="mt-6 text-center text-xs text-[#B8AECF]">
+                Up to 16 characters·
+            </div>
+
+        </div>
+
+    </div>
        ) : !roomCode ? (
 
-            <div className="mt-12 grid w-full max-w-4xl grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="mt-12 grid w-full max-w-5xl grid-cols-1 gap-6 md:grid-cols-2">
 
                 {/* LEFT PANEL - JOIN / CREATE ROOM */}
-                <div className="rounded-2xl bg-gray-800 p-8">
+                <div className="rounded-2xl border-2 border-[#39304D] bg-[#211D35] p-7 shadow-[5px_5px_0px_#0D0B18]">
 
                     <h2 className="mb-6 text-2xl font-bold">
                         Join a Room
@@ -573,12 +611,12 @@ function App() {
                         value={joinCode}
                         onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                         maxLength={6}
-                        className="w-full rounded-lg bg-gray-700 px-4 py-3 text-white outline-none focus:ring-2 focus:ring-green-500"
+                        className="w-full rounded-xl border-2 border-[#39304D] bg-[#171426] px-4 py-3 text-white outline-none transition placeholder:text-[#777086] focus:border-[#52D6D0]"
                     />
 
                     <button
                         onClick={joinRoom}
-                        className="mt-4 w-full rounded-lg bg-green-600 p-3 font-semibold hover:bg-green-700"
+                        className="mt-4 w-full rounded-xl border-2 border-[#2E9E9A] bg-[#52D6D0] p-3 font-bold text-[#171426] shadow-[0_4px_0_#2E9E9A] transition hover:brightness-110 active:translate-y-1 active:shadow-none"
                     >
                         Join Room
                     </button>
@@ -595,7 +633,7 @@ function App() {
 
                     <button
                         onClick={createRoom}
-                        className="w-full rounded-lg bg-blue-600 p-3 font-semibold hover:bg-blue-700"
+                        className="w-full rounded-xl border-2 border-[#7456D6] bg-[#9B7BFF] p-3 font-bold text-[#171426] shadow-[0_4px_0_#7456D6] transition hover:brightness-110 active:translate-y-1 active:shadow-none"
                     >
                         Create Room
                     </button>
@@ -604,7 +642,7 @@ function App() {
 
 
                 {/* RIGHT PANEL - ROOM SETTINGS */}
-                <div className="rounded-2xl bg-gray-800 p-8">
+                <div className="rounded-2xl border-2 border-[#39304D] bg-[#211D35] p-7 shadow-[5px_5px_0px_#0D0B18]">
 
                     <h2 className="mb-6 text-2xl font-bold">
                         Room Settings
@@ -617,7 +655,7 @@ function App() {
                     <select
                         value={maxPlayers}
                         onChange={(e) => setMaxPlayers(Number(e.target.value))}
-                        className="mb-6 w-full rounded-lg bg-gray-700 p-3 text-white"
+                        className="mb-6 w-full rounded-xl border-2 border-[#39304D] bg-[#171426] p-3 text-white outline-none focus:border-[#9B7BFF]"
                     >
                         <option value={2}>2 Players</option>
                         <option value={4}>4 Players</option>
@@ -633,7 +671,7 @@ function App() {
                     <select
                         value={typingMode}
                         onChange={(e) => setTypingMode(e.target.value)}
-                        className="mb-6 w-full rounded-lg bg-gray-700 p-3 text-white"
+                        className="mb-6 w-full rounded-xl border-2 border-[#39304D] bg-[#171426] p-3 text-white outline-none focus:border-[#9B7BFF]"
                     >
                         <option value="random">Random Words</option>
                         <option value="code">Code Mode</option>
@@ -649,7 +687,7 @@ function App() {
                             <select
                                 value={wordCount}
                                 onChange={(e) => setWordCount(Number(e.target.value))}
-                                className="w-full rounded-lg bg-gray-700 p-3 text-white"
+                                className="w-full rounded-xl border-2 border-[#39304D] bg-[#171426] p-3 text-white outline-none focus:border-[#9B7BFF]"
                             >
                                 <option value={20}>20 Words</option>
                                 <option value={50}>50 Words</option>
@@ -670,63 +708,70 @@ function App() {
 
         ) : null}
         {/* COUNTDOWN */}
-        {countdown !== null && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/90 backdrop-blur-sm">
+            {countdown !== null && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#171426]/95">
 
-                <div className="text-center">
+                    <div className="w-full max-w-sm rounded-2xl border-2 border-[#39304D] bg-[#211D35] p-10 text-center shadow-[6px_6px_0px_#0D0B18]">
 
-                    <p className="mb-6 text-xl font-semibold tracking-widest text-blue-400">
-                        GET READY
-                    </p>
+                        <div className="mb-4 flex justify-center gap-3 text-3xl">
+                            <span>🦊</span>
+                            <span>🐼</span>
+                            <span>🐸</span>
+                        </div>
 
-                    <h1
-                        key={countdown}
-                        className="animate-pulse text-9xl font-bold text-white"
-                        style={{ fontFamily: "'Chakra Petch', sans-serif" }}
-                    >
-                        {countdown}
-                    </h1>
+                        <p className="text-sm font-bold tracking-widest text-[#52D6D0]">
+                            GET READY!
+                        </p>
 
-                    <p className="mt-6 text-lg text-gray-400">
-                        Race begins in...
-                    </p>
+                        <h1
+                            key={countdown}
+                            className="my-5 animate-pulse text-9xl font-bold text-[#FFD166]"
+                            style={{ fontFamily: "'Chakra Petch', sans-serif" }}
+                        >
+                            {countdown}
+                        </h1>
+
+                        <p className="text-[#B8AECF]">
+                            Your race is about to begin!
+                        </p>
+
+                    </div>
 
                 </div>
-
-            </div>
-        )}
+            )}
 
 
         {/* RACE SCREEN */}
         {isRacing && passage && (
             <div className="mt-10 grid w-full max-w-7xl grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
                 {/* RACE HEADER */}
-                <div className="col-span-full flex flex-wrap items-center justify-between gap-4 rounded-xl border border-gray-700 bg-gray-900 p-4">
+                <div className="col-span-full flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-[#39304D] bg-[#211D35] px-5 py-4 shadow-[4px_4px_0px_#0D0B18]">
 
                     <div>
                         <p className="text-xs text-gray-400">ROOM</p>
-                        <p className="font-bold tracking-widest text-blue-400">
+                        <p className="font-bold tracking-widest text-[#52D6D0]">
                             {roomCode}
                         </p>
                     </div>
 
-                    <div className="text-right">
-                        <p className="text-xs text-gray-400">TYPING MODE</p>
-                        <p className="font-semibold text-white">
-                            {activeTypingMode === "code"
-                                ? `Code Mode${snippetLanguage ? ` · ${snippetLanguage}` : ""}`
-                                : "Random Words"}
-                        </p>
-                    </div>
+                    <p className="text-xs font-bold tracking-wider text-[#B8AECF]">
+                        TYPING MODE
+                    </p>
+
+                    <p className="font-bold text-white">
+                        {activeTypingMode === "code"
+                            ? `Code Mode${snippetLanguage ? ` · ${snippetLanguage}` : ""}`
+                            : "Random Words"}
+                    </p>
                     <button
                         onClick={() => setTypingSoundEnabled(prev => !prev)}
-                        className="rounded-lg bg-gray-700 px-4 py-2 text-sm font-semibold hover:bg-gray-600"
+                        className="rounded-xl border-2 border-[#7456D6] bg-[#9B7BFF] px-4 py-2 font-bold text-[#171426] transition hover:brightness-110 active:translate-y-0.5"
                     >
                         {typingSoundEnabled ? "🔊 Sound On" : "🔇 Sound Off"}
                     </button>
                     <button
                         onClick={copyRoomCode}
-                        className="rounded-lg bg-gray-700 px-4 py-2 text-sm font-semibold hover:bg-gray-600"
+                        className="rounded-xl border-2 border-[#2E9F9A] bg-[#52D6D0] px-4 py-2 font-bold text-[#171426] transition hover:brightness-110 active:translate-y-0.5"
                     >
                         {copied ? "Copied!" : "Copy Room Code"}
                     </button>
@@ -736,7 +781,7 @@ function App() {
                 <div className="min-w-0 space-y-5">
 
                     {/* TYPING AREA */}
-                    <div className="min-h-[260px] max-h-[520px] overflow-y-auto rounded-2xl border border-gray-700 bg-gray-900 p-8">
+                    <div className="min-h-[260px] max-h-[520px] overflow-y-auto rounded-2xl border-2 border-[#39304D] bg-[#211D35] p-7 shadow-[5px_5px_0px_#0D0B18]">
 
                         <div className="mb-5 flex items-center justify-between">
                             <h2 className="text-lg font-semibold text-blue-400">
@@ -852,7 +897,7 @@ function App() {
 
 
                     {/* PROGRESS BAR */}
-                    <div className="rounded-2xl border border-gray-700 bg-gray-900 p-5">
+                    <div className="rounded-2xl border-2 border-[#39304D] bg-[#211D35] p-5 shadow-[4px_4px_0px_#0D0B18]">
 
                         <div className="mb-3 flex justify-between">
                             <span className="text-gray-400">Progress</span>
@@ -861,7 +906,7 @@ function App() {
                             </span>
                         </div>
 
-                        <div className="h-3 w-full rounded-full bg-gray-700">
+                        <div className="h-3 w-full overflow-hidden rounded-full bg-[#39304D]">
                             <div
                                 className="h-3 rounded-full bg-green-500 transition-all duration-150"
                                 style={{ width: `${progress}%` }}
@@ -874,23 +919,32 @@ function App() {
                     {/* PERSONAL STATISTICS */}
                     <div className="grid grid-cols-3 gap-3">
 
-                        <div className="rounded-xl border border-gray-700 bg-gray-900 p-4 text-center">
-                            <p className="text-sm text-gray-400">WPM</p>
-                            <p className="mt-1 text-3xl font-bold text-blue-400">
+                        {/* WPM */}
+                        <div className="rounded-xl border-2 border-[#52D6D0] bg-[#211D35] p-4 text-center shadow-[3px_3px_0px_#0D0B18]">
+                            <p className="text-sm font-bold text-white">
+                                WPM
+                            </p>
+                            <p className="mt-2 text-3xl font-bold text-[#52D6D0]">
                                 {wpm}
                             </p>
                         </div>
 
-                        <div className="rounded-xl border border-gray-700 bg-gray-900 p-4 text-center">
-                            <p className="text-sm text-gray-400">Accuracy</p>
-                            <p className="mt-1 text-3xl font-bold text-yellow-400">
+                        {/* ACCURACY */}
+                        <div className="rounded-xl border-2 border-[#70D6A3] bg-[#211D35] p-4 text-center shadow-[3px_3px_0px_#0D0B18]">
+                            <p className="text-sm font-bold text-white">
+                                Accuracy
+                            </p>
+                            <p className="mt-2 text-3xl font-bold text-[#70D6A3]">
                                 {accuracy}%
                             </p>
                         </div>
 
-                        <div className="rounded-xl border border-gray-700 bg-gray-900 p-4 text-center">
-                            <p className="text-sm text-gray-400">Progress</p>
-                            <p className="mt-1 text-3xl font-bold text-green-400">
+                        {/* PROGRESS */}
+                        <div className="rounded-xl border-2 border-[#9B7BFF] bg-[#211D35] p-4 text-center shadow-[3px_3px_0px_#0D0B18]">
+                            <p className="text-sm font-bold text-white">
+                                Progress
+                            </p>
+                            <p className="mt-2 text-3xl font-bold text-[#9B7BFF]">
                                 {progress}%
                             </p>
                         </div>
@@ -900,29 +954,74 @@ function App() {
 
                     {/* COMPLETION RESULT */}
                     {hasFinished && finishTime !== null && (
-                        <div className="rounded-2xl border border-green-500/30 bg-gray-900 p-6 text-center">
+                        <div className="rounded-2xl border-2 border-[#FFD166] bg-[#211D35] p-6 text-center shadow-[5px_5px_0px_#0D0B18]">
 
-                            <h2 className="text-3xl font-bold text-green-400">
+                            <div className="mb-3 text-5xl">
+                                🏆
+                            </div>
+
+                            <p className="text-sm font-bold tracking-widest text-[#FFD166]">
+                                FINISH LINE!
+                            </p>
+
+                            <h2 className="mt-2 text-3xl font-bold text-white">
                                 Race Completed!
                             </h2>
 
-                            <p className="mt-5 text-gray-400">
-                                Official Finish Time
+                            <p className="mt-2 text-[#B8AECF]">
+                                Nice typing! You made it to the finish.
                             </p>
 
-                            <p className="mt-2 text-4xl font-bold">
-                                {(finishTime / 1000).toFixed(2)}s
+                            {/* FINISH TIME */}
+                            <div className="my-6 rounded-xl border border-[#39304D] bg-[#171426] p-5">
+
+                                <p className="text-sm font-semibold text-white">
+                                    Your Official Time
+                                </p>
+
+                                <p className="mt-2 text-5xl font-bold text-[#FFD166]"
+                                style={{ fontFamily: "'Chakra Petch', sans-serif" }}
+                                >
+                                    {(finishTime / 1000).toFixed(2)}
+                                    <span className="ml-1 text-xl">s</span>
+                                </p>
+
+                            </div>
+
+                            {/* FINAL STATS */}
+                            <div className="grid grid-cols-2 gap-3">
+
+                                <div className="rounded-xl border border-[#52D6D0] bg-[#52D6D0]/10 p-4">
+                                    <p className="text-sm font-bold text-white">
+                                        WPM
+                                    </p>
+                                    <p className="mt-2 text-3xl font-bold text-[#52D6D0]">
+                                        {wpm}
+                                    </p>
+                                </div>
+
+                                <div className="rounded-xl border border-[#70D6A3] bg-[#70D6A3]/10 p-4">
+                                    <p className="text-sm font-bold text-white">
+                                        Accuracy
+                                    </p>
+                                    <p className="mt-2 text-3xl font-bold text-[#70D6A3]">
+                                        {accuracy}%
+                                    </p>
+                                </div>
+
+                            </div>
+
+                            <p className="mt-5 text-xs text-[#B8AECF]">
+                                Waiting for the other players to finish...
                             </p>
 
                         </div>
                     )}
-
                 </div>
 
 
                 {/* RIGHT SIDE - LIVE PLAYERS / FINAL LEADERBOARD */}
-                <div className="rounded-2xl border border-gray-700 bg-gray-900 p-5">
-
+                <div className="rounded-2xl border-2 border-[#39304D] bg-[#211D35] p-5 shadow-[5px_5px_0px_#0D0B18]">
                     {allPlayersFinished ? (
                         <>
                             <div className="mb-5">
@@ -938,48 +1037,73 @@ function App() {
                             {leaderboard.map((player, index) => (
                                 <div
                                     key={player.id}
-                                    className={`mb-3 rounded-xl border p-4 ${
-                                        index === 0
-                                            ? "border-yellow-500/50 bg-yellow-500/10"
-                                            : "border-gray-700 bg-gray-800"
-                                    }`}
+                                    className="mb-3 rounded-xl border-2 bg-[#171426] p-4 shadow-[3px_3px_0px_#0D0B18]"
+                                    style={{
+                                        borderColor: index === 0 ? "#FFD166" : player.color,
+                                        backgroundColor: index === 0
+                                            ? "#FFD16612"
+                                            : `${player.color}12`
+                                    }}
                                 >
+
                                     <div className="flex items-center justify-between">
 
                                         <div className="flex items-center gap-3">
 
-                                            <div className={`flex h-10 w-10 items-center justify-center rounded-full font-bold ${
-                                                index === 0
-                                                    ? "bg-yellow-500 text-gray-950"
-                                                    : "bg-gray-700 text-white"
-                                            }`}>
-                                                {index + 1}
+                                            <div
+                                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 text-2xl"
+                                                style={{
+                                                    borderColor: index === 0 ? "#FFD166" : player.color,
+                                                    backgroundColor: index === 0 ? "#FFD16620" : `${player.color}20`
+                                                }}
+                                            >
+                                                {player.animal || "🎮"}
                                             </div>
 
                                             <div>
-                                                <p className="font-semibold">
+                                                <p className="font-bold text-white">
                                                     {player.name}
                                                     {player.id === socket.id ? " (You)" : ""}
                                                 </p>
 
-                                                {index === 0 && (
-                                                    <p className="text-xs text-yellow-400">
-                                                        Winner
-                                                    </p>
-                                                )}
+                                                <p className="text-xs font-semibold"
+                                                style={{
+                                                    color: index === 0 ? "#FFD166" : player.color
+                                                }}
+                                                >
+                                                    {index === 0 ? "🏆 Winner!" : `Rank #${index + 1}`}
+                                                </p>
                                             </div>
 
                                         </div>
 
-                                        <p className="text-lg font-bold text-green-400">
+                                        <p
+                                            className="text-xl font-bold"
+                                            style={{
+                                                color: index === 0 ? "#FFD166" : player.color
+                                            }}
+                                        >
                                             {(player.finishTime / 1000).toFixed(2)}s
                                         </p>
 
                                     </div>
 
-                                    <div className="mt-3 flex justify-between text-sm text-gray-400">
-                                        <span>{player.wpm ?? 0} WPM</span>
-                                        <span>{player.accuracy ?? 0}% accuracy</span>
+                                    <div className="mt-4 grid grid-cols-2 gap-3">
+
+                                        <div>
+                                            <p className="text-sm text-white">WPM</p>
+                                            <p className="text-lg font-bold text-[#52D6D0]">
+                                                {player.wpm ?? 0}
+                                            </p>
+                                        </div>
+
+                                        <div>
+                                            <p className="text-sm text-white">Accuracy</p>
+                                            <p className="text-lg font-bold text-[#70D6A3]">
+                                                {player.accuracy ?? 0}%
+                                            </p>
+                                        </div>
+
                                     </div>
 
                                 </div>
@@ -1002,11 +1126,11 @@ function App() {
                     ) : (
                         <>
                             <div className="mb-5">
-                                <h2 className="text-xl font-bold">
+                                <h2 className="text-2xl font-bold text-white">
                                     Players
                                 </h2>
 
-                                <p className="mt-1 text-sm text-gray-400">
+                                <p className="mt-1 text-sm text-[#B8AECF]">
                                     Live race statistics
                                 </p>
                             </div>
@@ -1014,10 +1138,10 @@ function App() {
                             {players.map((player) => (
                                 <div
                                     key={player.id}
-                                    className="mb-4 rounded-xl border p-4"
+                                    className="mb-4 rounded-xl border-2 bg-[#171426] p-4 shadow-[3px_3px_0px_#0D0B18] transition-transform duration-200 hover:-translate-y-0.5"
                                     style={{
                                         borderColor: player.color,
-                                        backgroundColor: `${player.color}15`
+                                        backgroundColor: `${player.color}12`
                                     }}
                                 >
 
@@ -1079,14 +1203,15 @@ function App() {
                                             <span>{player.progress ?? 0}%</span>
                                         </div>
 
-                                        <div className="h-2 w-full rounded-full bg-gray-700">
-                                            <div
-                                                className="h-2 rounded-full bg-green-500 transition-all duration-150"
-                                                style={{
-                                                    width: `${player.progress ?? 0}%`
-                                                }}
-                                            />
-                                        </div>
+                                        <div className="h-3 w-full overflow-hidden rounded-full bg-[#39304D]">
+                                        <div
+                                            className="h-3 rounded-full transition-all duration-200"
+                                            style={{
+                                                width: `${player.progress ?? 0}%`,
+                                                backgroundColor: player.color
+                                            }}
+                                        />
+                                    </div>
 
                                     </div>
 
@@ -1109,8 +1234,7 @@ function App() {
 
         {/* WAITING LOBBY */}
         {roomCode && !isRacing && countdown === null && (
-            <div className="mt-10 w-full max-w-lg rounded-2xl border border-gray-700 bg-gray-900 p-7 shadow-xl">
-
+            <div className="mt-10 w-full max-w-xl rounded-2xl border-2 border-[#39304D] bg-[#211D35] p-7 shadow-[5px_5px_0px_#0D0B18]">
                 <div className="mb-5 text-center">
 
                     <p className="text-sm text-gray-400">
@@ -1139,10 +1263,10 @@ function App() {
                 {players.map((player) => (
                     <div
                         key={player.id}
-                        className="mb-3 rounded-xl border p-4"
+                        className="mb-3 rounded-xl border-2 bg-[#171426] p-4 shadow-[3px_3px_0px_#0D0B18] transition-transform duration-200 hover:-translate-y-0.5"
                         style={{
                             borderColor: player.color,
-                            backgroundColor: `${player.color}15`
+                            backgroundColor: `${player.color}12`
                         }}
                     >
 
@@ -1191,32 +1315,36 @@ function App() {
                 ))}
 
 
-                <button
+               <button
                     onClick={toggleReady}
-                    className="mt-5 w-full rounded-lg bg-blue-600 px-5 py-3 font-semibold hover:bg-blue-700"
+                    className={`mt-5 w-full rounded-xl border-2 px-5 py-4 font-bold text-lg transition active:translate-y-1 ${
+                        currentPlayer?.ready
+                            ? "border-[#4BAF7D] bg-[#70D6A3] text-[#171426] shadow-[0_4px_0_#4BAF7D] hover:brightness-110 active:shadow-none"
+                            : "border-[#309F9B] bg-[#52D6D0] text-[#171426] shadow-[0_4px_0_#309F9B] hover:brightness-110 active:shadow-none"
+                    }`}
                 >
-                    {currentPlayer?.ready ? "Not Ready" : "Ready"}
-                </button>
+                    {currentPlayer?.ready ? "✓ Ready!" : "Not Ready"}
+               </button>
 
 
                 {hostId === socket.id && (
                     <button
                         onClick={startRace}
                         disabled={!canStartRace}
-                        className={`mt-3 w-full rounded-lg px-5 py-3 font-semibold transition ${
+                        className={`mt-4 w-full rounded-xl border-2 px-5 py-4 text-lg font-bold transition ${
                             canStartRace
-                                ? "bg-green-600 hover:bg-green-700"
-                                : "bg-gray-700 text-gray-400 cursor-not-allowed"
+                                ? "border-[#7456D6] bg-[#9B7BFF] text-[#171426] shadow-[0_4px_0_#7456D6] hover:brightness-110 active:translate-y-1 active:shadow-none"
+                                : "cursor-not-allowed border-[#39304D] bg-[#302A42] text-[#777086]"
                         }`}
                     >
                         {players.length < 2
-                            ? "Waiting for Players"
+                            ? "Waiting for Players..."
                             : !players.every((player) => player.ready)
-                                ? "Start Race"
-                                : "Start Race"}
+                                ? "Waiting for Everyone..."
+                                : "🏁 Start Race!"}
                     </button>
                 )}
-            </div>
+                            </div>
         )}
         
             

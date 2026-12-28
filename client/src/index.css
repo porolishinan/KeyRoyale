@@ -1,3 +1,45 @@
-@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 @import "tailwindcss";
 
+:root {
+    color-scheme: dark;
+
+    --kr-bg: #171426;
+    --kr-panel: #211D35;
+    --kr-panel-raised: #2B2542;
+    --kr-border: #39304D;
+
+    --kr-purple: #9B7BFF;
+    --kr-cyan: #52D6D0;
+    --kr-pink: #FF8297;
+    --kr-green: #70D6A3;
+    --kr-yellow: #FFD166;
+    --kr-orange: #FF9B62;
+
+    --kr-text: #F8F5FF;
+    --kr-muted: #B8AECF;
+}
+
+body {
+    margin: 0;
+    background: var(--kr-bg);
+    color: var(--kr-text);
+    font-family: 'Nunito', sans-serif;
+}
+
+#root {
+    min-height: 100vh;
+}
+
+h1, h2, h3 {
+    font-family: 'Fredoka', sans-serif;
+}
+
+.font-mono {
+    font-family: 'JetBrains Mono', monospace;
+}
+
+.kr-app-shell {
+    min-height: 100vh;
+    background: var(--kr-bg);
+}
