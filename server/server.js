@@ -467,13 +467,13 @@ io.on("connection", (socket) => {
             return;
         }
 
-        if (data.typedText.length !== room.passage.length) {
+        if (data.typedText !== room.passage) {
             callback({
                 success: false,
-                message: "The passage is not complete."
+                message: "There are still typing mistakes. Correct them before finishing!"
             });
             return;
-        }
+        }   
 
         player.finished = true;
 

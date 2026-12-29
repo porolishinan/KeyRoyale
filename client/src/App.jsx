@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef} from "react";
 import { socket } from "./socket";
+import confetti from "canvas-confetti";
 
 
 function App() {
@@ -28,22 +29,46 @@ function App() {
     const [snippetLanguage, setSnippetLanguage] = useState(null);
     const [copied, setCopied] = useState(false);
     const [typingSoundEnabled, setTypingSoundEnabled] = useState(true);
-
+    const [notification, setNotification] = useState(null);
+    
+    const notificationTimeoutRef = useRef(null);
     const typingInputRef = useRef(null);
     const lastProgressUpdateRef = useRef(0);
     const audioContextRef = useRef(null);
+    const ambientMusicGainRef = useRef(null);
+    const ambientMusicOscillatorsRef = useRef([]);
+    const ambientMusicTimerRef = useRef(null);
+    const ambientMusicStartedRef = useRef(false);
+    const hasCelebratedRef = useRef(false);
+    const previousPlayersRef = useRef([]);
+
+    function showNotification(message, type = "info") {
+        setNotification({ message, type });
+
+        if (notificationTimeoutRef.current) {
+            clearTimeout(notificationTimeoutRef.current);
+        }
+
+        notificationTimeoutRef.current = setTimeout(() => {
+            setNotification(null);
+        }, 2500);
+    }
 
     async function copyRoomCode() {
         try {
             await navigator.clipboard.writeText(roomCode);
             setCopied(true);
+            showNotification("Room code copied!", "success");
 
             setTimeout(() => {
                 setCopied(false);
             }, 1500);
 
         } catch (error) {
-            alert("Unable to copy room code. Please copy it manually.");
+            showNotification(
+                "Unable to copy room code. Please copy it manually.",
+                "error"
+            );
         }
     }
 
@@ -51,7 +76,7 @@ function App() {
     const name = username.trim();
 
     if (!name) {
-        alert("Please enter a nickname!");
+       showNotification("Please enter a nickname!", "error");
         return;
     }
 
@@ -69,22 +94,26 @@ function App() {
             setHostId(response.hostId);
             setShowRoomSettings(false);
         } else {
-            alert(response.message || "Could not create room.");
+            showNotification(
+                    response.message || "Could not create room.",
+                    "error"
+                );
         }
 
     });
+    
 }
 
   function joinRoom() {
       const name = username.trim();
 
       if (!name) {
-          alert("Please enter a nickname!");
+          showNotification("Please enter a nickname!", "error");
           return;
       }
 
       if (!joinCode.trim()) {
-          alert("Please enter a room code!");
+          showNotification("Please enter a room code!", "error");
           return;
       }
 
@@ -99,7 +128,7 @@ function App() {
               setPlayers(response.players);
               setHostId(response.hostId);
           } else {
-              alert(response.message);
+              showNotification(response.message, "error");
           }
 
       });
@@ -118,7 +147,7 @@ function App() {
 
       socket.emit("set-ready", newReadyStatus, (response) => {
           if (!response.success) {
-              alert("Could not update ready status!");
+              showNotification("Could not update ready status!", "error");
           }
       });
   }
@@ -126,7 +155,7 @@ function App() {
       socket.emit("start-race", (response) => {
 
           if (!response.success) {
-              alert(response.message);
+              showNotification(response.message, "error");
               return;
           }
 
@@ -154,6 +183,9 @@ function App() {
 
             if (response.success) {
                 setFinishTime(response.finishTime);
+                playGameTone(523, 0.12, 0.04, "sine", 0);
+                playGameTone(659, 0.12, 0.04, "sine", 0.13);
+                playGameTone(784, 0.22, 0.05, "sine", 0.26);
 
                 console.log(
                     "Official finish time:",
@@ -162,7 +194,7 @@ function App() {
                 );
             } else {
                 setHasFinished(false);
-                alert(response.message);
+                showNotification(response.message, "error");
             }
 
         });
@@ -210,6 +242,180 @@ function App() {
         oscillator.stop(context.currentTime + 0.03);
     }
 
+function playGameTone(
+    frequency,
+    duration = 0.12,
+    volume = 0.03,
+    waveform = "sine",
+    delay = 0
+) {
+    if (!typingSoundEnabled) return;
+
+    const AudioContextClass =
+        window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioContextClass) return;
+
+    if (!audioContextRef.current) {
+        audioContextRef.current = new AudioContextClass();
+    }
+
+    const context = audioContextRef.current;
+
+    if (context.state === "suspended") {
+        context.resume();
+    }
+
+    const startTime = context.currentTime + delay;
+
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+
+    oscillator.type = waveform;
+    oscillator.frequency.setValueAtTime(frequency, startTime);
+
+    gain.gain.setValueAtTime(0.001, startTime);
+    gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+
+    oscillator.start(startTime);
+    oscillator.stop(startTime + duration + 0.01);
+}
+
+function startAmbientMusic() {
+    if (!typingSoundEnabled || ambientMusicStartedRef.current) return;
+
+    const AudioContextClass =
+        window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioContextClass) return;
+
+    if (!audioContextRef.current) {
+        audioContextRef.current = new AudioContextClass();
+    }
+
+    const context = audioContextRef.current;
+
+    if (context.state === "suspended") {
+        context.resume();
+    }
+
+    const masterGain = context.createGain();
+
+    masterGain.gain.setValueAtTime(0, context.currentTime);
+    masterGain.gain.linearRampToValueAtTime(
+        0.4,
+        context.currentTime + 2
+    );
+
+    masterGain.connect(context.destination);
+    ambientMusicGainRef.current = masterGain;
+
+    // Soft, original ambient chord progression
+    const chords = [
+        [261.63, 329.63, 392.00],
+        [220.00, 261.63, 329.63],
+        [174.61, 220.00, 261.63],
+        [196.00, 246.94, 293.66]
+    ];
+
+    let chordIndex = 0;
+
+    ambientMusicStartedRef.current = true;
+
+    function playNextChord() {
+        if (!ambientMusicStartedRef.current) return;
+
+        const now = context.currentTime;
+
+        // Fade out the previous chord
+        ambientMusicOscillatorsRef.current.forEach(({ oscillator, gain }) => {
+            gain.gain.cancelScheduledValues(now);
+            gain.gain.setTargetAtTime(0, now, 0.3);
+
+            oscillator.stop(now + 1.5);
+            oscillator.onended = () => {
+                oscillator.disconnect();
+                gain.disconnect();
+            };
+        });
+
+        // Play the next chord
+        const newVoices = chords[chordIndex].map(frequency => {
+            const oscillator = context.createOscillator();
+            const gain = context.createGain();
+
+            oscillator.type = "sine";
+            oscillator.frequency.setValueAtTime(frequency, now);
+
+            gain.gain.setValueAtTime(0, now);
+            gain.gain.linearRampToValueAtTime(0.22, now + 1.5);
+
+            oscillator.connect(gain);
+            gain.connect(masterGain);
+
+            oscillator.start(now);
+
+            return { oscillator, gain };
+        });
+
+        ambientMusicOscillatorsRef.current = newVoices;
+
+        chordIndex = (chordIndex + 1) % chords.length;
+    }
+
+    playNextChord();
+
+    ambientMusicTimerRef.current = setInterval(playNextChord, 5000);
+}
+
+function stopAmbientMusic() {
+    const context = audioContextRef.current;
+    const masterGain = ambientMusicGainRef.current;
+
+    if (!context || !masterGain || !ambientMusicStartedRef.current) {
+        return;
+    }
+
+    ambientMusicStartedRef.current = false;
+
+    // Stop the chord loop
+    if (ambientMusicTimerRef.current) {
+        clearInterval(ambientMusicTimerRef.current);
+        ambientMusicTimerRef.current = null;
+    }
+
+    const now = context.currentTime;
+
+    // Gradually fade out
+    masterGain.gain.cancelScheduledValues(now);
+    masterGain.gain.setTargetAtTime(0, now, 0.25);
+
+    // Stop currently playing notes
+    const activeVoices = [...ambientMusicOscillatorsRef.current];
+    ambientMusicOscillatorsRef.current = [];
+
+    activeVoices.forEach(({ oscillator }) => {
+        try {
+            oscillator.stop(now + 1.2);
+        } catch (error) {
+            // Ignore notes that have already stopped
+        }
+    });
+
+    // Clean up after fading
+    setTimeout(() => {
+        masterGain.disconnect();
+
+        if (ambientMusicGainRef.current === masterGain) {
+            ambientMusicGainRef.current = null;
+        }
+    }, 1500);
+}
+
   const progress = passage.length > 0
   ? Math.floor((typedText.length / passage.length) * 100)
   : 0;
@@ -232,6 +438,13 @@ function App() {
       )
     : 0;
 
+    const allPlayersFinished =
+    players.length > 0 && players.every((player) => player.finished);
+
+    useEffect(() => {
+        previousPlayersRef.current = players;
+    }, [players]);
+
     useEffect(() => {
 
         function onConnect() {
@@ -245,25 +458,59 @@ function App() {
         }
         function onPlayerJoined(updatedPlayers) {
             setPlayers(updatedPlayers);
+            playGameTone(740, 0.13, 0.04, "triangle");
         }
         function onPlayerLeft(updatedPlayers) {
             setPlayers(updatedPlayers);
+            // Player left sound
+            playGameTone(440, 0.12, 0.05, "triangle");
         }
+
         function onPlayerListUpdated(updatedPlayers) {
+            const previousPlayers = previousPlayersRef.current;
+
+            const becameReady = updatedPlayers.some(player => {
+                const previous = previousPlayers.find(p => p.id === player.id);
+                return previous && !previous.ready && player.ready;
+            });
+
+            const becameNotReady = updatedPlayers.some(player => {
+                const previous = previousPlayers.find(p => p.id === player.id);
+                return previous && previous.ready && !player.ready;
+            });
+
+            if (becameReady) {
+                playGameTone(880, 0.12, 0.06, "triangle");
+            } else if (becameNotReady) {
+                playGameTone(520, 0.12, 0.04, "triangle");
+            }
+
             setPlayers(updatedPlayers);
         }
-        function onCountdown(count) {   
+        function onCountdown(count) {
+            stopAmbientMusic();
             setCountdown(count);
+
+            if (count === 1) {
+                // Final countdown beep
+                playGameTone(880, 0.18, 0.04, "sine");
+            } else {
+                // Regular countdown beep
+                playGameTone(520, 0.12, 0.03, "sine");
+            }
         }
         function onCountdownCancelled(data) {
             setCountdown(null);
+            startAmbientMusic();
 
             if (data?.message) {
-                alert(data.message);
+                showNotification(data.message, "info");
             }
         }
         function onRaceStarted(data) {
             setCountdown(null);
+            playGameTone(660, 0.14, 0.04, "sine", 0);
+            playGameTone(880, 0.2, 0.04, "sine", 0.16);
             setIsRacing(true);
             setPassage(data.passage);
             setActiveTypingMode(data.typingMode);
@@ -382,7 +629,7 @@ function App() {
         }
 
         setTypedText(value);
-        if (value.length === passage.length) {
+        if (value=== passage) {
             finishRace(value);
         }
     }
@@ -426,6 +673,25 @@ function App() {
         });
     }
 
+    useEffect(() => {
+        const shouldPlayMusic =
+            hasEnteredNickname &&
+            typingSoundEnabled &&
+            countdown === null &&
+            (!isRacing || allPlayersFinished);
+
+        if (shouldPlayMusic) {
+            startAmbientMusic();
+        } else {
+            stopAmbientMusic();
+        }
+    }, [
+        hasEnteredNickname,
+        typingSoundEnabled,
+        countdown,
+        isRacing,
+        allPlayersFinished
+    ]);
     
     useEffect(() => {
         if (isRacing && passage) {
@@ -457,8 +723,60 @@ function App() {
 
     }, [isRacing, passage, typedText, progress, wpm, accuracy]);
 
-    const allPlayersFinished =
-        players.length > 0 && players.every((player) => player.finished);
+
+
+    useEffect(() => {
+        if (!allPlayersFinished) {
+            hasCelebratedRef.current = false;
+            return;
+        }
+
+        if (hasCelebratedRef.current) return;
+
+        hasCelebratedRef.current = true;
+        startAmbientMusic();
+        // Leaderboard celebration jingle
+        playGameTone(523, 0.15, 0.05, "sine", 0);
+        playGameTone(659, 0.15, 0.05, "sine", 0.16);
+        playGameTone(784, 0.15, 0.05, "sine", 0.32);
+        playGameTone(1047, 0.35, 0.06, "sine", 0.48);
+
+        const colors = [
+            "#FFD166",
+            "#52D6D0",
+            "#9B7BFF",
+            "#FF8297",
+            "#70D6A3"
+        ];
+
+        // Main confetti burst
+        confetti({
+            particleCount: 120,
+            spread: 100,
+            startVelocity: 45,
+            origin: { x: 0.5, y: 0.65 },
+            colors
+        });
+
+        // Burst from the left
+        confetti({
+            particleCount: 45,
+            angle: 60,
+            spread: 65,
+            origin: { x: 0, y: 0.65 },
+            colors
+        });
+
+        // Burst from the right
+        confetti({
+            particleCount: 45,
+            angle: 120,
+            spread: 65,
+            origin: { x: 1, y: 0.65 },
+            colors
+        });
+
+    }, [allPlayersFinished]);
 
     const leaderboard = [...players].sort((a, b) => {
         if (a.finished && b.finished) {
@@ -477,6 +795,28 @@ function App() {
 
     return (
         <div className="kr-app-shell min-h-screen text-white flex flex-col items-center justify-center px-4 py-8">
+
+        {notification && (
+            <div
+                role="status"
+                className="fixed right-6 top-6 z-[100] flex items-center gap-3 rounded-xl border-2 bg-[#211D35] px-5 py-4 shadow-[4px_4px_0px_#0D0B18] animate-[slideIn_0.2s_ease-out]"
+                style={{
+                    borderColor:
+                        notification.type === "success" ? "#70D6A3" :
+                        notification.type === "error" ? "#FF8297" :
+                        "#52D6D0"
+                }}
+            >
+                <span className="text-xl">
+                    {notification.type === "success" ? "✓" :
+                    notification.type === "error" ? "!" : "ℹ"}
+                </span>
+
+                <p className="font-semibold text-white">
+                    {notification.message}
+                </p>
+            </div>
+        )}
 
         <div className="flex items-center gap-3">
 
@@ -576,6 +916,7 @@ function App() {
                         if (username.trim()) {
                             setUsername(username.trim());
                             setHasEnteredNickname(true);
+                            startAmbientMusic();
                         }
                     }}
                     disabled={!username.trim()}
@@ -725,7 +1066,7 @@ function App() {
 
                         <h1
                             key={countdown}
-                            className="my-5 animate-pulse text-9xl font-bold text-[#FFD166]"
+                            className="my-5 animate-[countdownPop_0.45s_ease-out] text-9xl font-bold text-[#FFD166]"
                             style={{ fontFamily: "'Chakra Petch', sans-serif" }}
                         >
                             {countdown}
@@ -832,7 +1173,7 @@ function App() {
                                         key={index}
                                         className={`relative ${
                                             index === typedText.length && !hasFinished
-                                                ? "before:content-[''] before:absolute before:left-0 before:top-0 before:h-[1.2em] before:w-[2px] before:bg-current before:animate-pulse"
+                                                ? "before:content-[''] before:absolute before:left-0 before:top-0 before:h-[1.2em] before:w-[2px] before:rounded-full before:bg-[#52D6D0] before:animate-pulse"
                                                 : ""
                                         }`}
                                     >
@@ -1021,99 +1362,157 @@ function App() {
 
 
                 {/* RIGHT SIDE - LIVE PLAYERS / FINAL LEADERBOARD */}
-                <div className="rounded-2xl border-2 border-[#39304D] bg-[#211D35] p-5 shadow-[5px_5px_0px_#0D0B18]">
+               <div
+                className={
+                            allPlayersFinished
+                                ? "fixed inset-0 z-50 flex items-center justify-center bg-[#0D0B18]/75 p-4 backdrop-blur-sm"
+                                : "rounded-2xl border-2 border-[#39304D] bg-[#211D35] p-5 shadow-[5px_5px_0px_#0D0B18]"
+                        }
+                    >
                     {allPlayersFinished ? (
-                        <>
-                            <div className="mb-5">
-                                <h2 className="text-xl font-bold text-green-400">
-                                    Final Leaderboard
+                        <div className="w-full max-w-2xl max-h-[85vh] overflow-y-auto animate-[leaderboardPop_0.35s_ease-out] rounded-2xl border-2 border-[#39304D] bg-[#211D35] p-6 shadow-[7px_7px_0px_#0D0B18]">
+                            <div className="mb-8 text-center">
+                                <p className="text-xs font-extrabold tracking-[0.3em] text-[#52D6D0]">
+                                    KEYROYALE · RACE RESULTS
+                                </p>
+
+                                <h2 className="mt-2 text-4xl font-bold text-white">
+                                    🏁 LEADERBOARD
                                 </h2>
 
-                                <p className="mt-1 text-sm text-gray-400">
-                                    Everyone has finished!
+                                <p className="mt-2 text-sm text-[#B8AECF]">
+                                    The race is over. Here's how everyone did!
                                 </p>
                             </div>
 
-                            {leaderboard.map((player, index) => (
-                                <div
-                                    key={player.id}
-                                    className="mb-3 rounded-xl border-2 bg-[#171426] p-4 shadow-[3px_3px_0px_#0D0B18]"
-                                    style={{
-                                        borderColor: index === 0 ? "#FFD166" : player.color,
-                                        backgroundColor: index === 0
-                                            ? "#FFD16612"
-                                            : `${player.color}12`
-                                    }}
-                                >
+                            <div className={`mx-auto mb-8 grid w-full ${
+                                        leaderboard.length === 2
+                                            ? "max-w-[460px] grid-cols-2"
+                                            : "grid-cols-3"
+                                    } items-end gap-2 sm:gap-4`}>
 
-                                    <div className="flex items-center justify-between">
+                                {[leaderboard[1], leaderboard[0], leaderboard[2]].map((player) => {
+                                    if (!player) return null;
 
-                                        <div className="flex items-center gap-3">
+                                    const rank = leaderboard.indexOf(player) + 1;
 
-                                            <div
-                                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 text-2xl"
-                                                style={{
-                                                    borderColor: index === 0 ? "#FFD166" : player.color,
-                                                    backgroundColor: index === 0 ? "#FFD16620" : `${player.color}20`
-                                                }}
-                                            >
-                                                {player.animal || "🎮"}
-                                            </div>
+                                    const accent =
+                                        rank === 1 ? "#FFD166" :
+                                        rank === 2 ? "#C0C0C0" :
+                                        "#CD7F32";
 
-                                            <div>
-                                                <p className="font-bold text-white">
-                                                    {player.name}
-                                                    {player.id === socket.id ? " (You)" : ""}
-                                                </p>
+                                    const medal =
+                                        rank === 1 ? "🥇" :
+                                        rank === 2 ? "🥈" : "🥉";
 
-                                                <p className="text-xs font-semibold"
-                                                style={{
-                                                    color: index === 0 ? "#FFD166" : player.color
-                                                }}
-                                                >
-                                                    {index === 0 ? "🏆 Winner!" : `Rank #${index + 1}`}
-                                                </p>
-                                            </div>
-
-                                        </div>
-
-                                        <p
-                                            className="text-xl font-bold"
+                                    return (
+                                        <div
+                                            key={player.id}
+                                            className={`flex ${
+                                                rank === 1 ? "min-h-[300px]" :
+                                                rank === 2 ? "min-h-[270px]" :
+                                                "min-h-[250px]"
+                                            } flex-col items-center justify-end rounded-2xl border-2 bg-[#171426] px-2 py-4 text-center shadow-[4px_4px_0px_#0D0B18]`}
                                             style={{
-                                                color: index === 0 ? "#FFD166" : player.color
+                                                borderColor: accent,
+                                                backgroundColor: `${accent}12`
                                             }}
                                         >
-                                            {(player.finishTime / 1000).toFixed(2)}s
-                                        </p>
 
-                                    </div>
+                                            <span className="mb-2 text-3xl">
+                                                {medal}
+                                            </span>
 
-                                    <div className="mt-4 grid grid-cols-2 gap-3">
+                                            <span className="text-4xl">
+                                                {player.animal || "🎮"}
+                                            </span>
 
-                                        <div>
-                                            <p className="text-sm text-white">WPM</p>
-                                            <p className="text-lg font-bold text-[#52D6D0]">
-                                                {player.wpm ?? 0}
+                                            <p className="mt-2 w-full truncate text-sm font-bold text-white">
+                                                {player.name}
+                                                {player.id === socket.id ? " (You)" : ""}
                                             </p>
-                                        </div>
 
-                                        <div>
-                                            <p className="text-sm text-white">Accuracy</p>
-                                            <p className="text-lg font-bold text-[#70D6A3]">
-                                                {player.accuracy ?? 0}%
+                                            <p
+                                                className="mt-1 text-xs font-extrabold"
+                                                style={{ color: accent }}
+                                            >
+                                                {rank === 1 ? "1ST PLACE" :
+                                                rank === 2 ? "2ND PLACE" :
+                                                "3RD PLACE"}
                                             </p>
-                                        </div>
 
-                                    </div>
+                                            <p
+                                                className="mt-2 text-xl font-extrabold"
+                                                style={{ color: accent }}
+                                            >
+                                                {(player.finishTime / 1000).toFixed(2)}s
+                                            </p>
+
+                                            <div className="mt-3 flex gap-3 text-xs">
+                                                <div>
+                                                    <p className="text-[#B8AECF]">WPM</p>
+                                                    <p className="font-bold text-[#52D6D0]">
+                                                        {player.wpm ?? 0}
+                                                    </p>
+                                                </div>
+
+                                                <div>
+                                                    <p className="text-[#B8AECF]">ACC</p>
+                                                    <p className="font-bold text-[#70D6A3]">
+                                                        {player.accuracy ?? 0}%
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                        </div>
+                                    );
+                                })}
+
+                            </div>
+
+                            {leaderboard.length > 3 && (
+                                <div className="mt-6 space-y-2">
+
+                                    <p className="mb-3 text-sm font-bold tracking-wider text-[#B8AECF]">
+                                        OTHER PLAYERS
+                                    </p>
+
+                                    {leaderboard.slice(3).map((player, index) => (
+                                        <div
+                                            key={player.id}
+                                            className="flex items-center justify-between rounded-xl border border-[#39304D] bg-[#171426] p-3"
+                                        >
+                                            <div className="flex items-center gap-3">
+                                                <span className="font-bold text-[#B8AECF]">
+                                                    #{index + 4}
+                                                </span>
+
+                                                <span className="text-xl">
+                                                    {player.animal || "🎮"}
+                                                </span>
+
+                                                <span className="font-semibold text-white">
+                                                    {player.name}
+                                                </span>
+                                            </div>
+
+                                            <span className="font-bold text-white">
+                                                {(player.finishTime / 1000).toFixed(2)}s
+                                            </span>
+                                        </div>
+                                    ))}
 
                                 </div>
-                            ))}
+                            )}
                             {hostId === socket.id && (
                                 <button
                                     onClick={() => {
                                         socket.emit("return-to-lobby", (response) => {
                                             if (!response?.success) {
-                                                alert(response?.message || "Could not return to lobby.");
+                                                showNotification(
+                                                    response?.message || "Could not return to lobby.",
+                                                    "error"
+                                                );
                                             }
                                         });
                                     }}
@@ -1122,7 +1521,7 @@ function App() {
                                     Back to Lobby
                                 </button>
                             )}
-                        </>
+                        </div>
                     ) : (
                         <>
                             <div className="mb-5">
@@ -1262,8 +1661,8 @@ function App() {
 
                 {players.map((player) => (
                     <div
-                        key={player.id}
-                        className="mb-3 rounded-xl border-2 bg-[#171426] p-4 shadow-[3px_3px_0px_#0D0B18] transition-transform duration-200 hover:-translate-y-0.5"
+                        className="mb-3 animate-[playerPopIn_0.25s_ease-out] rounded-xl border-2 bg-[#171426] p-4 shadow-[3px_3px_0px_#0D0B18] transition-transform duration-200 hover:-translate-y-0.5"
+                        
                         style={{
                             borderColor: player.color,
                             backgroundColor: `${player.color}12`
@@ -1288,13 +1687,8 @@ function App() {
                                 <div>
                                     <p className="font-semibold">
                                         {player.name}
+                                        {hostId === player.id && " 👑"}
                                     </p>
-
-                                    {hostId === player.id && (
-                                        <p className="text-xs text-blue-400">
-                                            Host
-                                        </p>
-                                    )}
                                 </div>
 
                             </div>
@@ -1302,7 +1696,7 @@ function App() {
                             <span
                                 className={`rounded-full px-3 py-1 text-xs font-semibold ${
                                     player.ready
-                                        ? "bg-green-500/20 text-green-400"
+                                        ? "bg-green-500/20 text-green-400 animate-[readyPop_0.2s_ease-out]"
                                         : "bg-gray-700 text-gray-400"
                                 }`}
                             >
